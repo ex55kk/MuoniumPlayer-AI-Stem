@@ -1,0 +1,1249 @@
+diff --git a/26.2/fabric/build.gradle b/26.2/fabric/build.gradle
+--- a/26.2/fabric/build.gradle
++++ b/26.2/fabric/build.gradle
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ plugins {
+     // 26.x 起 plugin id 是 net.fabricmc.fabric-loom（旧的 'fabric-loom' 已经不是官方模板里的写法）。
+     // 1.17.20 是本机缓存里已有、且支持「无映射」工程的版本；SNAPSHOT 会随时变，这里钉死。
+@@ -79,6 +80,17 @@
+ buildscript.repositories.all(retargetCentral)
+ 
+ repositories {
++    exclusiveContent {
++        forRepository { maven { url = 'https://maven.aliyun.com/repository/public' } }
++        filter {
++            includeGroup 'org.mozilla'
++            includeGroup 'org.junit'
++            includeGroup 'org.junit.jupiter'
++            includeGroup 'org.junit.platform'
++            includeGroup 'org.apiguardian'
++            includeGroup 'org.opentest4j'
++        }
++    }
+     maven { url = 'https://maven.aliyun.com/repository/public' }
+     maven { url = 'https://maven.aliyun.com/repository/google' }
+     // libs/ 里的本地 jar 必须以「模块」形式出现，否则 Loom 的 include（Jar-in-Jar）
+diff --git a/26.2/fabric/src/main/java/com/muoniumplayer/MuoniumPlayerMod.java b/26.2/fabric/src/main/java/com/muoniumplayer/MuoniumPlayerMod.java
+--- a/26.2/fabric/src/main/java/com/muoniumplayer/MuoniumPlayerMod.java
++++ b/26.2/fabric/src/main/java/com/muoniumplayer/MuoniumPlayerMod.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package com.muoniumplayer;
+ 
+ import com.muoniumplayer.party.net.MpNetFabric;
+@@ -36,6 +37,8 @@
+ 
+     @Override
+     public void onInitializeClient() {
++        com.muoniumplayer.core.screens.ncm.StemOverlay.translate =
++                key -> net.minecraft.client.resources.language.I18n.get(key);
+         MuoniumPlayerClient client = MuoniumPlayerClient.getInstance();
+ 
+         // 1. OpenAPI 单例 + 扩展初始化（顺序见 MuoniumPlayerClient 的调用契约）
+diff --git a/26.2/gradle.properties b/26.2/gradle.properties
+--- a/26.2/gradle.properties
++++ b/26.2/gradle.properties
+@@ -1,9 +1,10 @@
++# Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ # Gradle
+ org.gradle.jvmargs=-Xmx4G -Duser.language=en -Duser.country=US
+ # fabric-loom 要求 Gradle 守护进程 JVM >= 21；26.2 的客户端目标运行时是 Java 25
+ # （version json 的 javaVersion.majorVersion = 25，实测 class 文件 major=69），
+ # 所以守护进程 / 编译 / runClient 统一用 JDK 25 —— JDK 21 连 Minecraft 的 class 都读不了。
+-org.gradle.java.home=D:/JDK25
++
+ 
+ # Fabric Properties
+ # 26.x 的官方 jar 不再混淆：version_manifest 里只有 client/server 两个 download，没有 client_mappings，
+@@ -30,18 +31,3 @@
+ fabric_version=0.158.0+26.2
+ # NeoForge 侧（ModDevGradle）。26.2.0.72 是 26.2 线上的稳定发布，不是 beta。
+ neoforge_version=26.2.0.72
+-# 代理（用户指定 127.0.0.1:7890）：maven.fabricmc.net / Mojang libraries 直连不稳。
+-systemProp.http.proxyHost=127.0.0.1
+-systemProp.http.proxyPort=7890
+-systemProp.https.proxyHost=127.0.0.1
+-systemProp.https.proxyPort=7890
+-# libraries.minecraft.net 走代理实测 TLS 握手被中断（Recv failure: Connection was aborted），直连 200。
+-# maven.minecraftforge.net / maven.neoforged.net 也必须直连：走 7890 代理时 curl -I 三次里
+-# 有两次是 000（连接被中断），直连稳定 200 且约 1s。走代理会让 :forge:createMinecraftArtifacts
+-# 抽风式报 "Remote host terminated the handshake"。
+-systemProp.http.nonProxyHosts=localhost|127.0.0.1|*.mojang.com|libraries.minecraft.net|maven.fabricmc.net|*.aliyun.com|mirrors.cloud.tencent.com|thedarkcolour.github.io
+-systemProp.https.nonProxyHosts=localhost|127.0.0.1|*.mojang.com|libraries.minecraft.net|maven.fabricmc.net|*.aliyun.com|mirrors.cloud.tencent.com|thedarkcolour.github.io
+-
+-# 显式登记本机 JDK，避免 toolchain 自动探测失败。
+-org.gradle.java.installations.paths=D:/JDK17,D:/JDK21,D:/JDK25
+-
+diff --git a/26.2/settings.gradle b/26.2/settings.gradle
+--- a/26.2/settings.gradle
++++ b/26.2/settings.gradle
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ // 26.2 多加载器构建：共享源码在 src/，加载器外壳在 fabric/ 与 neoforge/。
+ pluginManagement {
+     repositories {
+@@ -5,6 +6,7 @@
+             name = 'Fabric'
+             url = 'https://maven.fabricmc.net/'
+         }
++        maven { url = 'https://maven.aliyun.com/repository/gradle-plugin' }
+         // ModDevGradle（NeoForge 官方 Gradle 插件）与 NeoForge 本体都在这里。
+         maven {
+             name = 'NeoForged'
+@@ -22,4 +24,4 @@
+ rootProject.name = 'muoniumplayer-26.2'
+ 
+ include 'fabric'
+-include 'neoforge'
++if (!providers.gradleProperty('fabricOnly').isPresent()) include 'neoforge'
+diff --git a/26.2/src/main/resources/assets/muonium/lang/en_us.json b/26.2/src/main/resources/assets/muonium/lang/en_us.json
+--- a/26.2/src/main/resources/assets/muonium/lang/en_us.json
++++ b/26.2/src/main/resources/assets/muonium/lang/en_us.json
+@@ -1,4 +1,5 @@
+ {
++  "muonium.stem.attribution": "Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.",
+   "key.category.muonium.player": "MuoniumPlayer",
+   "key.muonium.open_music": "Open Music GUI",
+   "key.muonium.previous_track": "Previous Track",
+@@ -8,5 +9,74 @@
+   "key.muonium.toggle_pause": "Pause / Resume Playback",
+   "key.muonium.quick_search": "Quick Search (from Dynamic Island)",
+   "key.muonium.ambient_now": "Play Ambient Track Now",
+-  "key.muonium.speaker_place": "Place / Remove World Speaker"
++  "key.muonium.speaker_place": "Place / Remove World Speaker",
++  "muonium.stem.title": "AI stem separation",
++  "muonium.stem.mix": "Mix",
++  "muonium.stem.engine": "Model & cache",
++  "muonium.stem.room": "Room",
++  "muonium.stem.on": "Stems on",
++  "muonium.stem.off": "Stems off",
++  "muonium.stem.advanced": "Advanced",
++  "muonium.stem.simple": "Simple",
++  "muonium.stem.vocal": "Vocals",
++  "muonium.stem.accompaniment": "Backing",
++  "muonium.stem.drums": "Drums",
++  "muonium.stem.bass": "Bass",
++  "muonium.stem.other": "Other",
++  "muonium.stem.hint": "Backing sets drums, bass and other together.",
++  "muonium.stem.readonly": "The host controls this mix. Check Room for details.",
++  "muonium.stem.save": "Save custom",
++  "muonium.stem.reset": "Reset",
++  "muonium.stem.original": "Original",
++  "muonium.stem.light": "Light",
++  "muonium.stem.half": "Half vocals",
++  "muonium.stem.weak": "Quiet vocals",
++  "muonium.stem.karaoke": "Karaoke",
++  "muonium.stem.solo": "Solo vocals",
++  "muonium.stem.vocalboost": "Vocal boost",
++  "muonium.stem.accompanimentboost": "Backing boost",
++  "muonium.stem.custom": "Custom",
++  "muonium.stem.install": "Install model & runtime",
++  "muonium.stem.retry": "Retry",
++  "muonium.stem.ahead": "Preload",
++  "muonium.stem.limit": "Cache",
++  "muonium.stem.resume": "Resume",
++  "muonium.stem.pause": "Pause",
++  "muonium.stem.cancel": "Cancel",
++  "muonium.stem.clear": "Clear track",
++  "muonium.stem.nextJob": "Device and limits apply to the next job.",
++  "muonium.stem.locked": "Locked",
++  "muonium.stem.following": "Follow room",
++  "muonium.stem.personal": "Personal",
++  "muonium.stem.mode.local": "Local",
++  "muonium.stem.mode.follow": "Follow",
++  "muonium.stem.mode.locked": "Locked",
++  "muonium.stem.smooth": "Smooth",
++  "muonium.stem.strict": "Strict",
++  "muonium.stem.skip": "Skip wait",
++  "muonium.stem.gpu": "Install GPU",
++  "muonium.stem.confirmGpu": "Confirm",
++  "muonium.stem.gpuNotice": "Python 3.13, ~1.3 GB from PyPI or TUNA.",
++  "muonium.stem.gpu.checking": "Checking GPU packages and CUDA provider",
++  "muonium.stem.gpu.python": "Install Windows Python 3.13 x64 for this user",
++  "muonium.stem.gpu.ready": "GPU packages ready. Device shown on next job.",
++  "muonium.stem.gpu.creating": "Creating the Python environment",
++  "muonium.stem.gpu.download": "Installing CUDA and ONNX Runtime from PyPI",
++  "muonium.stem.gpu.offline": "Checking and installing offline GPU packages",
++  "muonium.stem.gpu.mirror": "PyPI unavailable. Retrying via TUNA.",
++  "muonium.stem.gpu.io": "Cannot access GPU files. Check permissions.",
++  "muonium.stem.gpu.manifest": "Missing GPU manifest. Reinstall the mod.",
++  "muonium.stem.gpu.stopped": "GPU installation interrupted",
++  "muonium.stem.gpu.timeout": "Timed out. Retry to reuse cached downloads.",
++  "muonium.stem.gpu.network": "Network failure. Retry or use offline packages.",
++  "muonium.stem.gpu.hash": "Package hash mismatch. Installation stopped.",
++  "muonium.stem.gpu.space": "Free disk space for packages and temp files.",
++  "muonium.stem.gpu.permission": "File in use or access denied. Please retry.",
++  "muonium.stem.gpu.dll": "CUDA DLL error. Check driver and runtime.",
++  "muonium.stem.gpu.index": "No package found. Check Python 3.13 x64 and network.",
++  "muonium.stem.gpu.missing": "Missing packages in stem-gpu-wheels",
++  "muonium.stem.gpu.venv": "Cannot create environment. Check venv and pip.",
++  "muonium.stem.gpu.check": "GPU check failed. See gpu-install.log.",
++  "muonium.stem.gpu.launch": "Cannot launch Python. Check path and permissions.",
++  "muonium.stem.gpu.pip": "pip install failed. See gpu-install.log."
+ }
+diff --git a/26.2/src/main/resources/assets/muonium/lang/zh_cn.json b/26.2/src/main/resources/assets/muonium/lang/zh_cn.json
+--- a/26.2/src/main/resources/assets/muonium/lang/zh_cn.json
++++ b/26.2/src/main/resources/assets/muonium/lang/zh_cn.json
+@@ -1,4 +1,5 @@
+ {
++  "muonium.stem.attribution": "Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.",
+   "key.category.muonium.player": "MuoniumPlayer",
+   "key.muonium.open_music": "打开音乐界面",
+   "key.muonium.previous_track": "上一曲",
+@@ -8,5 +9,74 @@
+   "key.muonium.toggle_pause": "暂停 / 继续播放",
+   "key.muonium.quick_search": "快捷搜索（从灵动岛唤出）",
+   "key.muonium.ambient_now": "立即按环境切一首",
+-  "key.muonium.speaker_place": "放置 / 移除世界声源（音箱）"
++  "key.muonium.speaker_place": "放置 / 移除世界声源（音箱）",
++  "muonium.stem.title": "AI 人声分离",
++  "muonium.stem.mix": "混音",
++  "muonium.stem.engine": "模型与缓存",
++  "muonium.stem.room": "房间同步",
++  "muonium.stem.on": "分轨已开启",
++  "muonium.stem.off": "分轨已关闭",
++  "muonium.stem.advanced": "高级 · 四轨",
++  "muonium.stem.simple": "普通 · 两轨",
++  "muonium.stem.vocal": "人声",
++  "muonium.stem.accompaniment": "伴奏",
++  "muonium.stem.drums": "鼓声",
++  "muonium.stem.bass": "贝斯",
++  "muonium.stem.other": "其他",
++  "muonium.stem.hint": "伴奏滑块同时设置鼓声、贝斯和其他乐器。",
++  "muonium.stem.readonly": "由房主或管理员控制，可在房间页查看跟随状态。",
++  "muonium.stem.save": "保存为自定义",
++  "muonium.stem.reset": "恢复默认",
++  "muonium.stem.original": "原声模式",
++  "muonium.stem.light": "轻度消音",
++  "muonium.stem.half": "半伴奏模式",
++  "muonium.stem.weak": "弱人声模式",
++  "muonium.stem.karaoke": "KTV 模式",
++  "muonium.stem.solo": "纯人声模式",
++  "muonium.stem.vocalboost": "人声增强",
++  "muonium.stem.accompanimentboost": "伴奏增强",
++  "muonium.stem.custom": "自定义模式",
++  "muonium.stem.install": "下载模型及运行组件",
++  "muonium.stem.retry": "重试当前任务",
++  "muonium.stem.ahead": "预处理曲数",
++  "muonium.stem.limit": "缓存上限",
++  "muonium.stem.resume": "继续",
++  "muonium.stem.pause": "暂停任务",
++  "muonium.stem.cancel": "取消任务",
++  "muonium.stem.clear": "清除此曲",
++  "muonium.stem.nextJob": "设备、线程与显存预算在下次推理时生效。",
++  "muonium.stem.locked": "强制跟随",
++  "muonium.stem.following": "跟随房间",
++  "muonium.stem.personal": "个人设置",
++  "muonium.stem.mode.local": "独立模式",
++  "muonium.stem.mode.follow": "跟随模式",
++  "muonium.stem.mode.locked": "统一模式",
++  "muonium.stem.smooth": "流畅优先",
++  "muonium.stem.strict": "严格同步",
++  "muonium.stem.skip": "跳过等待",
++  "muonium.stem.gpu": "安装 GPU 组件",
++  "muonium.stem.confirmGpu": "确认下载",
++  "muonium.stem.gpuNotice": "需 Python 3.13，约 1.3 GB，源为 PyPI 和清华镜像。",
++  "muonium.stem.gpu.checking": "正在校验 GPU 组件和 CUDA 提供程序",
++  "muonium.stem.gpu.python": "请先安装 Windows 用户版 Python 3.13 x64",
++  "muonium.stem.gpu.ready": "GPU 组件已就绪，下次分轨时显示实际设备",
++  "muonium.stem.gpu.creating": "正在创建独立 Python 环境",
++  "muonium.stem.gpu.download": "正在从 PyPI 安装 CUDA 和 ONNX Runtime",
++  "muonium.stem.gpu.offline": "正在校验并安装本地 GPU 离线包",
++  "muonium.stem.gpu.mirror": "PyPI 连接失败，正在尝试清华镜像",
++  "muonium.stem.gpu.io": "无法读写 GPU 安装文件，请检查目录权限",
++  "muonium.stem.gpu.manifest": "缺少 GPU 校验清单，请重新安装模组",
++  "muonium.stem.gpu.stopped": "GPU 安装已中止",
++  "muonium.stem.gpu.timeout": "安装超时，重新安装可复用下载缓存",
++  "muonium.stem.gpu.network": "下载失败，请检查网络或使用 GPU 离线包",
++  "muonium.stem.gpu.hash": "安装包校验失败，已停止安装",
++  "muonium.stem.gpu.space": "磁盘空间不足，请为安装和临时文件腾出空间",
++  "muonium.stem.gpu.permission": "文件被占用或无写权限，请检查后重试",
++  "muonium.stem.gpu.dll": "CUDA 依赖库加载失败，请检查驱动与运行库",
++  "muonium.stem.gpu.index": "找不到匹配的包，请核对 Python 3.13 x64 和网络",
++  "muonium.stem.gpu.missing": "离线包不完整，请检查 stem-gpu-wheels 目录",
++  "muonium.stem.gpu.venv": "Python 环境创建失败，请检查 venv 和 pip",
++  "muonium.stem.gpu.check": "GPU 组件校验失败，请查看 gpu-install.log",
++  "muonium.stem.gpu.launch": "无法启动 Python，请检查安装路径和执行权限",
++  "muonium.stem.gpu.pip": "pip 安装失败，请查看 gpu-install.log"
+ }
+diff --git a/mpparty-common/src/main/java/com/muoniumplayer/party/MpPartyClient.java b/mpparty-common/src/main/java/com/muoniumplayer/party/MpPartyClient.java
+--- a/mpparty-common/src/main/java/com/muoniumplayer/party/MpPartyClient.java
++++ b/mpparty-common/src/main/java/com/muoniumplayer/party/MpPartyClient.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package com.muoniumplayer.party;
+ 
+ import com.google.gson.JsonArray;
+@@ -207,6 +208,7 @@
+     /** 由各版本的 {@code party/net/MpNet} 在客户端初始化时调用一次。 */
+     public static synchronized void bind(MpHost newHost) {
+         host = newHost;
++        com.muoniumplayer.core.ncm.music.StemEngine.start();
+         if (ticker != null) return;
+         ScheduledExecutorService service = Executors.newSingleThreadScheduledExecutor(new ThreadFactory() {
+             @Override
+@@ -263,6 +265,7 @@
+         // hello 直接带上完整身份：服务端吸收之后紧接着发出的房间快照里就已经有 Mod 与 VIP，
+         // 不必等第一次 profile / 心跳。
+         fillProfile(hello);
++        hello.addProperty("stemProtocol",1);
+         // 只有真的发出去了才记一次配额。调用方已经挡过「不在世界里」的情况，但一秒一格的
+         // 补发循环与连接状态之间总有缝隙：这一发万一刚好撞上掉线，发送端会直接抛
+         // "Cannot send packets when not in game!" —— 旧写法照样扣数，于是在标题界面停留
+@@ -1708,7 +1711,9 @@
+     private static void dispatch(JsonObject msg) {
+         String op = MpProto.str(msg, MpProto.OP, "");
+ 
++        if ("stem_state".equals(op)) { StemSync.receive(msg); return; }
+         if (MpProto.S_HELLO.equals(op)) {
++            StemSync.hello(msg);
+             serverPresent = true;
+             helloAcked = true;
+             serverProto = (int) MpProto.num(msg, "proto", 1L);
+@@ -2531,7 +2536,7 @@
+         return sendQuiet(msg);
+     }
+ 
+-    private static boolean sendQuiet(JsonObject msg) {
++    static boolean sendQuiet(JsonObject msg) {
+         MpHost h = host;
+         if (h == null) return false;
+         // 不在世界里就没有可发之处：本机发送端会当场抛 "Cannot send packets when not in game!"。
+@@ -2560,6 +2565,7 @@
+     // ── 杂项 ─────────────────────────────────────────────────────────────────
+ 
+     private static void reset() {
++        StemSync.reset();
+         room = null;
+         currentTrack = null;
+         playing = false;
+diff --git a/mpparty-common/src/main/java/com/muoniumplayer/party/direct/DirectClient.java b/mpparty-common/src/main/java/com/muoniumplayer/party/direct/DirectClient.java
+--- a/mpparty-common/src/main/java/com/muoniumplayer/party/direct/DirectClient.java
++++ b/mpparty-common/src/main/java/com/muoniumplayer/party/direct/DirectClient.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package com.muoniumplayer.party.direct;
+ 
+ import com.muoniumplayer.party.MpHost;
+@@ -50,6 +51,7 @@
+     /** 读空闲上限：房主 ping 间隔 15s 的三个周期。超过判定房主已死，主动断开重走路由。 */
+     private static final long STALE_TIMEOUT_NANOS = 45_000_000_000L;
+ 
++    private static final java.util.Map<String,String> REJOIN = new java.util.concurrent.ConcurrentHashMap<>();
+     private final String host;
+     private final int port;
+     private final String auth;
+@@ -162,6 +164,8 @@
+     private com.google.gson.JsonObject handshakeFrame() {
+         com.google.gson.JsonObject m = MpProto.msg(MpProto.C_HELLO);
+         m.addProperty("auth", auth);
++        m.addProperty("stemProtocol",1);
++        m.addProperty("stemSeat",REJOIN.computeIfAbsent(host+":"+port,k->java.util.UUID.randomUUID().toString()));
+         // 身份取自 MC 通道侧（此时路由还没切到直连，问它拿到的就是游戏里的真实身份）。
+         MpHostRouter r = MpHostRouter.instance();
+         if (r != null) {
+diff --git a/mpparty-common/src/main/java/com/muoniumplayer/party/direct/DirectServer.java b/mpparty-common/src/main/java/com/muoniumplayer/party/direct/DirectServer.java
+--- a/mpparty-common/src/main/java/com/muoniumplayer/party/direct/DirectServer.java
++++ b/mpparty-common/src/main/java/com/muoniumplayer/party/direct/DirectServer.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package com.muoniumplayer.party.direct;
+ 
+ import com.muoniumplayer.party.MpProto;
+@@ -112,6 +113,7 @@
+     private static final int AUTH_FAIL_LIMIT = 3;
+     private static final long AUTH_FAIL_COOLDOWN_MS = 30_000L;
+     /** 握手读首帧的等待上限。 */
++    private final java.util.Map<UUID,String> stemSeats = new java.util.concurrent.ConcurrentHashMap<>();
+     private static final int HANDSHAKE_TIMEOUT_MS = 8_000;
+     /** 保活 ping 的间隔（纳秒）。 */
+     private static final long PING_INTERVAL_NANOS = 15_000_000_000L;
+@@ -328,6 +330,24 @@
+             if (uuid == null) {
+                 reject(out, "握手帧缺少身份");
+                 return;
++            }
++            // Bind a negotiated seat before replacing an older TCP session with the same UUID.
++            String seat = MpProto.str(hello,"stemSeat","");
++            String saved = stemSeats.get(uuid);
++            if (saved != null && !constantTimeEquals(saved,seat)) {
++                reject(out,"该身份已被其他会话绑定");
++                return;
++            }
++            if (MpProto.num(hello,"stemProtocol",0)==1) {
++                if (!seat.matches("[a-f0-9-]{36}") || stemSeats.size()>=4096 && saved==null) {
++                    reject(out,"无效的直连会话");
++                    return;
++                }
++                String existing = stemSeats.putIfAbsent(uuid,seat);
++                if (existing!=null && !constantTimeEquals(existing,seat)) {
++                    reject(out,"直连会话已变更");
++                    return;
++                }
+             }
+             String name = MpProto.str(hello, "playerName", "").trim();
+             if (name.isEmpty()) name = "玩家" + Short.toUnsignedInt((short) uuid.hashCode()) % 10000;
+diff --git a/mpserver-core/src/main/java/yun/shan/mpsync/command/MpTextCommands.java b/mpserver-core/src/main/java/yun/shan/mpsync/command/MpTextCommands.java
+--- a/mpserver-core/src/main/java/yun/shan/mpsync/command/MpTextCommands.java
++++ b/mpserver-core/src/main/java/yun/shan/mpsync/command/MpTextCommands.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package yun.shan.mpsync.command;
+ 
+ import com.google.gson.JsonObject;
+@@ -41,7 +42,7 @@
+             "create", "join", "leave", "disband", "invite", "admin", "unadmin", "kick",
+             "transfer", "pause", "resume", "skip", "prev", "clear", "seek", "repeat",
+             "play", "info", "queue", "channel", "public", "agree", "deny", "vote",
+-            "who", "autojoin", "help");
++            "who", "autojoin", "stem", "help");
+ 
+     /** 只对服务器管理员补全的子命令（适配层用 {@link #suggest(String[], List, boolean)} 传入身份时生效）。 */
+     public static final List<String> ADMIN_SUBCOMMANDS = List.of("status", "idle", "ban", "unban", "bans", "list");
+@@ -69,6 +70,8 @@
+             return out;
+         }
+         String sub = args[0].toLowerCase(Locale.ROOT);
++        if (sub.equals("stem")) return startingWith(yun.shan.mpsync.room.StemRoom.suggest(args),
++                args[args.length-1].toLowerCase(Locale.ROOT));
+         if (args.length == 3) {
+             String prefix = args[2].toLowerCase(Locale.ROOT);
+             boolean onOff = (sub.equals("autojoin") && operator && args[1].equalsIgnoreCase("server"))
+@@ -126,6 +129,7 @@
+ 
+         String sub = args[0].toLowerCase(Locale.ROOT);
+         switch (sub) {
++            case "stem": return manager.stemCommand(actor,args);
+             case "create": {
+                 JsonObject m = Proto.msg(Proto.C_CREATE);
+                 if (args.length > 1) m.addProperty("name", join(args, 1));
+@@ -184,8 +188,8 @@
+                 }
+                 return op(manager, actor, m);
+             }
+-            case "agree": case "同意": return vote(manager, actor, true);
+-            case "deny":  case "反对": return vote(manager, actor, false);
++            case "agree": case "同意": return vote(manager, actor, args, true);
++            case "deny":  case "反对": return vote(manager, actor, args, false);
+             case "vote": {
+                 if (args.length < 2) return List.of("用法：/mp vote skip | /mp vote kick <玩家>");
+                 JsonObject m = Proto.msg(Proto.C_VOTE_START);
+@@ -238,12 +242,20 @@
+         return op(manager, actor, m);
+     }
+ 
+-    /** 聊天栏参与投票。不带 voteId，投给当前那一个进行中的投票。 */
+-    private static List<String> vote(RoomManager manager, UUID actor, boolean agree) {
++    /** 手输不带编号时仍投给最近一轮；按钮总是带编号，不回退到别的投票。 */
++    private static List<String> vote(RoomManager manager, UUID actor, String[] args, boolean agree) {
+         Room room = manager.roomOf(actor);
+         if (room == null) return List.of("你还没有加入一起听房间或频道");
+-        VoteSession v = room.latestOpenVote();
+-        if (v == null) return List.of("现在没有进行中的投票");
++        VoteSession v;
++        if (args.length == 1) {
++            v = room.latestOpenVote();
++            if (v == null) return List.of("现在没有进行中的投票");
++        } else {
++            long id = parseLong(args[1], 0L);
++            if (args.length != 2 || id <= 0L) return List.of("用法：/mp " + args[0] + " [投票编号]");
++            v = room.vote(id);
++            if (v == null) return List.of("这轮投票已结束或不存在");
++        }
+         JsonObject m = Proto.msg(Proto.C_VOTE_CAST);
+         m.addProperty("voteId", v.id);
+         m.addProperty("agree", agree);
+@@ -441,9 +453,8 @@
+                 + "  循环：" + room.repeat().id()
+                 + (room.channel() ? "" : (room.open ? "  [公开]" : "  [私密]")));
+         for (VoteSession v : room.votes()) {
+-            out.add("投票中：" + v.headline() + "  " + v.agrees() + "/"
+-                    + v.needed(room.voteEligible()) + " 票，剩 "
+-                    + (v.remainingMs() / 1000L) + " 秒 —— /mp agree 同意");
++            out.add("投票中：" + v.headline() + "（" + v.tally(room.voteEligible(v)) + "），剩 "
++                    + (v.remainingMs() / 1000L) + " 秒，赞成：/mp agree " + v.id);
+         }
+         QueueEntry cur = room.current();
+         out.add("正在播放：" + (cur == null ? "（无）"
+@@ -618,6 +629,7 @@
+     private static List<String> help() {
+         return List.of(
+                 "一起听指令：",
++                "/mp stem info|status      AI 分轨设置和准备状态",
+                 "/mp create [房名]         创建房间",
+                 "/mp join <邀请码>         加入房间",
+                 "/mp channel               加入服务器频道（全服公开大房间）",
+diff --git a/mpserver-core/src/main/java/yun/shan/mpsync/config/MpConfig.java b/mpserver-core/src/main/java/yun/shan/mpsync/config/MpConfig.java
+--- a/mpserver-core/src/main/java/yun/shan/mpsync/config/MpConfig.java
++++ b/mpserver-core/src/main/java/yun/shan/mpsync/config/MpConfig.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package yun.shan.mpsync.config;
+ 
+ import com.google.gson.Gson;
+@@ -17,6 +18,14 @@
+ 
+ /** {@code config/mpsync.json} — written with defaults on first run. */
+ public final class MpConfig {
++    /** AI 分轨。公共频道、私人房间分别授权，音频始终只留在客户端。 */
++    public boolean stemRooms = true, stemChannel = true;
++    public boolean stemPlayerRooms = true, stemPublicControl = false, stemAllowLegacy = true;
++    public String stemMode = "follow", stemPolicy = "smooth";
++    public int stemTimeoutSeconds = 90, stemUpdatesPerSecond = 8;
++    public boolean stemAdvanced = false;
++    public int stemVocal = 100, stemAccompaniment = 100, stemDrums = 100, stemBass = 100, stemOther = 100;
++
+ 
+     /** Members allowed in one room (0 = unlimited). */
+     public int maxRoomMembers = 32;
+diff --git a/mpserver-core/src/main/java/yun/shan/mpsync/net/Net.java b/mpserver-core/src/main/java/yun/shan/mpsync/net/Net.java
+--- a/mpserver-core/src/main/java/yun/shan/mpsync/net/Net.java
++++ b/mpserver-core/src/main/java/yun/shan/mpsync/net/Net.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package yun.shan.mpsync.net;
+ 
+ import com.google.gson.JsonObject;
+@@ -109,6 +110,17 @@
+         for (UUID uuid : uuids) chat(uuid, text);
+     }
+ 
++    public static void chatAction(UUID uuid, String text, String label, String command) {
++        MpPlatform p = platform;
++        if (p == null) return;
++        try {
++            p.chatAction(uuid, text, label, command);
++        } catch (RuntimeException e) {
++            p.warn("[mpsync] chat action failed", e);
++            chat(uuid, text + "  " + label + "：" + command);
++        }
++    }
++
+     public static void warn(String message, Throwable t) {
+         MpPlatform p = platform;
+         if (p != null) p.warn(message, t);
+diff --git a/mpserver-core/src/main/java/yun/shan/mpsync/platform/MpPlatform.java b/mpserver-core/src/main/java/yun/shan/mpsync/platform/MpPlatform.java
+--- a/mpserver-core/src/main/java/yun/shan/mpsync/platform/MpPlatform.java
++++ b/mpserver-core/src/main/java/yun/shan/mpsync/platform/MpPlatform.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package yun.shan.mpsync.platform;
+ 
+ import java.util.Collection;
+@@ -38,6 +39,11 @@
+     /** Plain chat line (the vanilla-visible mirror of a room event). */
+     void chat(UUID uuid, String text);
+ 
++    /** Vanilla-visible action; platforms without rich chat show the same command to type. */
++    default void chatAction(UUID uuid, String text, String label, String command) {
++        chat(uuid, text + "  " + label + "：" + command);
++    }
++
+     /** Run on the main/server thread — room state is single-threaded. */
+     void execute(Runnable task);
+ 
+@@ -52,5 +58,6 @@
+      * 不出现。能便宜拿到权限的平台（Paper）实现它，握手时下发的 serverAdmin 就是对的，客户端
+      * 不用改。权限 API 各版本变过的加载器可以不实现，行为与以前一样。</p>
+      */
++    default boolean stemPermission(UUID uuid, String key) { return false; }
+     default boolean isOperator(UUID uuid) { return false; }
+ }
+diff --git a/mpserver-core/src/main/java/yun/shan/mpsync/room/Room.java b/mpserver-core/src/main/java/yun/shan/mpsync/room/Room.java
+--- a/mpserver-core/src/main/java/yun/shan/mpsync/room/Room.java
++++ b/mpserver-core/src/main/java/yun/shan/mpsync/room/Room.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package yun.shan.mpsync.room;
+ 
+ import com.google.gson.JsonArray;
+@@ -91,6 +92,7 @@
+     public boolean open;
+ 
+     private final MpConfig cfg;
++    final StemRoom stems;
+ 
+     /** 客户端自报档案（Mod / VIP / 在听），拼进成员条目用。由 {@link RoomManager} 注入。 */
+     private PresenceRegistry presence;
+@@ -130,7 +132,7 @@
+     // 为什么串行而不是一次全发：一次全发确实最快，可「最快」和「最可信」不是一回事 ——
+     // 先答先赢意味着一个手快的脚本贡献者会顶掉一个慢一点的会员答案，而本家会员直链更稳、
+     // 不烧第三方额度、过期时间也更从容。串行多等的这几秒只在「上一层真的没人」时才付出。
+-    // 层与层的判据表见 C:\MUSIC\docs\房间分层代解析-弃权-换平台救援-契约.md §3。
++    // 层与层的判据表见 E:\MUSIC\docs\房间分层代解析-弃权-换平台救援-契约.md §3。
+     static final int ASK_SERVER_TOKEN = 0, ASK_MEMBER = 1, ASK_CONTRIBUTED_LX = 2,
+             ASK_RESOLVABLE = 3, ASK_REQUESTER = 4, ASK_INSTALLED = 5, ASK_EVERYONE = 6;
+     /** 最后一个层号 + 1，表示「没有下一层了」。 */
+@@ -190,6 +192,7 @@
+ 
+     public Room(MpConfig cfg, String id, String code, UUID creator, String creatorName, String name) {
+         this.cfg = cfg;
++        this.stems = new StemRoom(this,cfg);
+         this.id = id;
+         this.code = code;
+         this.kind = RoomKind.ROOM;
+@@ -206,6 +209,7 @@
+      */
+     public Room(MpConfig cfg, String id, String code, String name) {
+         this.cfg = cfg;
++        this.stems = new StemRoom(this,cfg);
+         this.id = id;
+         this.code = code;
+         this.kind = RoomKind.CHANNEL;
+@@ -335,6 +339,7 @@
+ 
+     /** Full removal (leave / kick). */
+     public void remove(UUID uuid) {
++        stems.forget(uuid);
+         members.remove(uuid);
+         // A leaving requester's pending picks stay: the room agreed to play them, and
+         // silently dropping the queue on a disconnect is worse than an unowned entry.
+@@ -885,6 +890,9 @@
+      */
+     private long advanceLead() {
+         if (!mayAdvanceEarly()) return END_EPSILON_MS;
++        // 房间成员已上报档案但没有任何在线成员开启无缝交接时，不按 automixLeadMs 提前截断曲末；
++        // 全房都没报过档案（老客户端）时保留旧兜底行为。
++        if (anyoneReportedProfile() && !anyoneAutomixCapable()) return END_EPSILON_MS;
+         long lead = cfg.automixLeadMs;
+         if (lead <= 0L) return END_EPSILON_MS;
+         return Math.min(lead, current.track.durationMs - END_EPSILON_MS - 1000L);
+@@ -1047,6 +1055,14 @@
+         if (pr == null) return false;
+         ClientProfile p = pr.get(uuid);
+         return p != null && p.automixCapable;
++    }
++
++    /** 房间里有没有任何在线成员开启了无缝交接（已上报档案且 {@code automixCapable} 为真）。 */
++    private boolean anyoneAutomixCapable() {
++        for (Member m : members.values()) {
++            if (online(m.uuid) && analyzable(m.uuid)) return true;
++        }
++        return false;
+     }
+ 
+     /**
+@@ -1424,6 +1440,7 @@
+             broadcastState();
+             return;
+         }
++        if (stems.holdNewTrack(blendMillis)) playing = false;
+         broadcastPlay();
+         broadcastQueue();
+         // 立刻指派分析者：整首歌都是它的预算，越早开始越从容（尤其是要借用别人电脑的那种）。
+@@ -2155,10 +2172,15 @@
+         votes.add(v);
+         eligible = voteEligible(v);
+         broadcastVote(v);
+-        // 聊天栏广播：需求要的那句话。装了播放器的成员在 GUI 里会看到一张投票卡（带按钮），
+-        // 没装的人靠这一行也能参与 —— 命令和按钮走的是同一条 vote_cast。
+-        Net.chatAll(members.keySet(), "[一起听] " + v.headline() + "，回「/mp agree」表示同意（"
+-                + (cfg.voteWindowMs / 1000L) + " 秒内，需 " + v.needed(eligible) + "/" + eligible + " 票）");
++        String prompt = "[一起听] " + v.headline() + "（" + v.tally(eligible) + "，"
++                + (cfg.voteWindowMs / 1000L) + " 秒内有效）";
++        String command = "/mp agree " + v.id;
++        for (Member member : members.values()) {
++            if (!member.online) continue;
++            if (member.uuid.equals(initiator)) Net.chat(member.uuid, prompt + "  你的赞成票已计入");
++            else if (kindOf == VoteSession.Kind.SKIP) Net.chatAction(member.uuid, prompt, "[赞成切歌]", command);
++            else Net.chat(member.uuid, member.uuid.equals(target) ? prompt : prompt + "  赞成：" + command);
++        }
+         // 发起人那一票已经算上了，可能一个人就够（比如两个人的频道里 2 票门槛只需要 2 票时不够，
+         // 但 1 人频道被 voteMinMembers 挡掉了），所以立刻检查一次。
+         settleIfDecided(v);
+@@ -2170,6 +2192,10 @@
+         VoteSession v = voteId > 0 ? vote(voteId) : latestOpenVote();
+         if (v == null) return "现在没有进行中的投票";
+         if (!members.containsKey(uuid)) return "只有频道里的玩家可以投票";
++        if (v.expired(System.currentTimeMillis())) {
++            finishVote(v);
++            return "这轮投票已结束";
++        }
+         // 当事人不参与自己的踢出投票：他不在分母里（否则 80% 永远够不到），
+         // 那么他的票也不该进分子，否则「剩下多少人没投」这个账算不平。
+         if (v.kind == VoteSession.Kind.KICK && uuid.equals(v.target)) {
+@@ -2178,6 +2204,8 @@
+         if (!v.cast(uuid, agree)) return "你已经投过票了";
+         broadcastVote(v);
+         settleIfDecided(v);
++        if (!v.closed()) Net.chat(uuid, "[一起听] 你的" + (agree ? "赞成" : "反对") + "票已计入（"
++                + v.tally(voteEligible(v)) + "）");
+         return null;
+     }
+ 
+@@ -2206,11 +2234,10 @@
+         votes.remove(v);
+         if (v.kind == VoteSession.Kind.SKIP) {
+             if (passed) {
+-                notice("投票通过（" + v.agrees() + "/" + eligible + "），切到下一首");
++                notice("切歌投票通过（" + v.tally(eligible) + "），切到下一首");
+                 next(false);
+             } else {
+-                notice("切歌投票未通过（" + v.agrees() + "/" + eligible + "，需 "
+-                        + v.needed(eligible) + " 票）");
++                notice("切歌投票未通过（" + v.tally(eligible) + "）");
+             }
+             return;
+         }
+@@ -2537,9 +2564,14 @@
+         // 属于队首。带上它，客户端的歌单列表才能把「这一首的交接点已经算出来了」显示给用户 ——
+         // 否则分析这件事在整个界面上完全不可见，用户只能从日志里猜。
+         boolean headReady = current != null && current.automixPlan != null;
++        // 与 resolveLookahead() 共用同一前瞻窗：窗内已有新鲜直链的待播曲直接附带 url，
++        // 供客户端 MpRoomPrefetch 后台提前缓存队列前几首（包括刚插队的歌）；
++        // 窗外维持纯元数据，避免长歌单把整批签名直链在每一帧广播里重复传输。
++        int urlLead = Math.max(1, cfg.queueResolveLead);
+         for (int index = 0; index < queue.size(); index++) {
+             QueueEntry e = queue.get(index);
+-            JsonObject o = e.toJson(false);
++            boolean includeUrl = index < urlLead && e.track.hasFreshUrl();
++            JsonObject o = e.toJson(includeUrl);
+             if (index == 0 && headReady) o.addProperty("planReady", true);
+             a.add(o);
+         }
+@@ -2550,8 +2582,8 @@
+      * 「下一首」的完整信息 —— 服务端提前把它连同直链发给全房，客户端据此提前下载并解码，
+      * 房间换歌才不会出现「播完才发现要下载」的空档。这是房间内无缝交接的原料。
+      *
+-     * <p>只给队首一首，而且只在这一首确实有可用直链时才带 {@code url}；队列里其余条目继续走
+-     * {@link #queueJson()} 的纯元数据，免得整份歌单的签名直链在每一帧歌单广播里重复传输。</p>
++     * <p>只给队首一首，而且只在这一首确实有可用直链时才带 {@code url}；队列前瞻窗内的其余
++     * 条目已在 {@link #queueJson()} 按需附带直链供提前缓存，窗外继续走纯元数据。</p>
+      *
+      * <p>单曲循环时下一首就是本曲（交叠到自己是无意义的，还会截掉自己的结尾），队列空时也
+      * 没有「下一首」可言 —— 两种都返回 null。</p>
+diff --git a/mpserver-core/src/main/java/yun/shan/mpsync/room/RoomManager.java b/mpserver-core/src/main/java/yun/shan/mpsync/room/RoomManager.java
+--- a/mpserver-core/src/main/java/yun/shan/mpsync/room/RoomManager.java
++++ b/mpserver-core/src/main/java/yun/shan/mpsync/room/RoomManager.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package yun.shan.mpsync.room;
+ 
+ import com.google.gson.JsonArray;
+@@ -47,6 +48,19 @@
+     private static final long INVITE_TTL_MS = 10 * 60 * 1000L;
+ 
+     private final MpConfig cfg;
++    private final Set<UUID> stemPeers = new HashSet<>();
++
++    public java.util.List<String> stemCommand(UUID id,String[] args) {
++        Room room = roomOf(id);
++        if (room == null) return java.util.List.of("请先加入一起听房间或服务器频道");
++        try { return room.stems.command(id,args); }
++        catch (IllegalArgumentException e) { return java.util.List.of(e.getMessage()); }
++    }
++
++    private void checkStemClient(UUID uuid) {
++        if (!cfg.stemAllowLegacy && !stemPeers.contains(uuid))
++            throw new IllegalStateException("此服务器的一起听需要支持分轨协议的客户端");
++    }
+     private final Map<String, Room> rooms = new LinkedHashMap<>();
+     private final Map<String, String> byCode = new HashMap<>();
+     private final Map<UUID, String> playerRoom = new HashMap<>();
+@@ -205,6 +219,7 @@
+ 
+     /** 加入频道。已经在别的房间里就先说清楚，而不是默默把他挪过去。 */
+     public Room joinChannel(UUID uuid) {
++        checkStemClient(uuid);
+         Room ch = channel();
+         if (ch == null) throw new IllegalStateException("本服务器没有开启服务器频道");
+         String banned = banReason(uuid);
+@@ -487,6 +502,7 @@
+ 
+     /** @throws IllegalStateException with a user-facing reason */
+     public Room create(UUID uuid, String name) {
++        checkStemClient(uuid);
+         String banned = banReason(uuid);
+         if (banned != null) throw new IllegalStateException(banned);
+         if (roomOf(uuid) != null) throw new IllegalStateException("你已经在一个房间里了");
+@@ -507,6 +523,7 @@
+ 
+     /** @return the joined room; throws with a user-facing reason otherwise */
+     public Room join(UUID uuid, String codeOrId) {
++        checkStemClient(uuid);
+         String banned = banReason(uuid);
+         if (banned != null) throw new IllegalStateException(banned);
+         String name = Net.nameOf(uuid);
+@@ -604,6 +621,8 @@
+     }
+ 
+     public void onPlayerQuit(UUID uuid) {
++        stemPeers.remove(uuid);
++        if (roomOf(uuid) != null) roomOf(uuid).stems.forget(uuid);
+         Net.forget(uuid);
+         // 档案和管理员标记都跟着连接走：下线的人既不在听歌，也不能替谁解析。
+         presence.forget(uuid);
+@@ -638,6 +657,7 @@
+         for (Room room : new ArrayList<>(rooms.values())) {
+             try {
+                 room.tick();
++                room.stems.tick(stemPeers,System.currentTimeMillis());
+                 // 投票通过要踢的人：Room 只登记，真正的移除必须走这里 —— playerRoom 索引在
+                 // 这一层，从 Room 里单方面删人会留下一条指向空房间的索引。
+                 UUID toKick = room.takePendingKick();
+@@ -673,6 +693,11 @@
+                 case Proto.C_HELLO -> {
+                     JsonObject hello = Proto.msg(Proto.S_HELLO);
+                     hello.addProperty("proto", Proto.VERSION);
++                    if (Proto.num(msg,"stemProtocol",0) == 1) {
++                        stemPeers.add(uuid);
++                        hello.addProperty("stemProtocol",1);
++                        if (roomOf(uuid) != null) roomOf(uuid).stems.forget(uuid);
++                    } else if (!cfg.stemAllowLegacy && roomOf(uuid) != null) leave(uuid);
+                     hello.addProperty("server", "mpsync");
+                     hello.addProperty("membersCanEnqueue", cfg.membersCanEnqueue);
+                     hello.addProperty("maxQueuePerMember", cfg.maxQueuePerMember);
+@@ -724,7 +749,7 @@
+                     // 被封禁的人也要收到 hello（否则客户端以为服务端没装），但要立刻告诉他为什么用不了。
+                     boolean banned = banReason(uuid) != null;
+                     // 自动加入频道放在 hello 之后：客户端先知道服务端的能力位，再收到频道快照。
+-                    boolean autoJoined = !banned && autoJoinChannel(uuid);
++                    boolean autoJoined = !banned && (cfg.stemAllowLegacy || stemPeers.contains(uuid)) && autoJoinChannel(uuid);
+                     Room room = roomOf(uuid);
+                     // 刚自动加入的人已经随 broadcastState 收到快照，不重复发。
+                     if (room != null && !autoJoined) room.sendSnapshot(uuid);
+@@ -798,6 +823,10 @@
+         boolean control = room.controls(uuid);
+ 
+         switch (op) {
++            case "stem_set","stem_report","stem_action" -> {
++                if (stemPeers.contains(uuid) && banReason(uuid) == null)
++                    room.stems.receive(uuid,msg,System.currentTimeMillis());
++            }
+             case Proto.C_ENQUEUE -> {
+                 String banned = banReason(uuid);
+                 if (banned != null) { Net.error(uuid, banned); return; }
+@@ -881,10 +910,12 @@
+             }
+             case Proto.C_PAUSE -> {
+                 if (requireControl(uuid, control)) return;
++                room.stems.manualPause();
+                 room.pause();
+             }
+             case Proto.C_RESUME -> {
+                 if (requireControl(uuid, control)) return;
++                room.stems.manualResume();
+                 room.resume();
+             }
+             case Proto.C_SEEK -> {
+diff --git a/mpserver-core/src/main/java/yun/shan/mpsync/room/VoteSession.java b/mpserver-core/src/main/java/yun/shan/mpsync/room/VoteSession.java
+--- a/mpserver-core/src/main/java/yun/shan/mpsync/room/VoteSession.java
++++ b/mpserver-core/src/main/java/yun/shan/mpsync/room/VoteSession.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package yun.shan.mpsync.room;
+ 
+ import com.google.gson.JsonObject;
+@@ -23,7 +24,8 @@
+  */
+ public final class VoteSession {
+ 
+-    private static final AtomicLong SEQ = new AtomicLong(1L);
++    // 聊天历史能跨重连保留，重启后也不要从 #1 复用旧按钮的投票编号。
++    private static final AtomicLong SEQ = new AtomicLong(System.currentTimeMillis());
+ 
+     public enum Kind {
+         /** 切歌。 */
+@@ -81,6 +83,10 @@
+ 
+     public int cast() { return votes.size(); }
+ 
++    public String tally(int eligible) {
++        return eligible + " 人可投，已赞成 " + agrees() + " 票，需 " + needed(eligible) + " 票通过";
++    }
++
+     /** 通过所需的最少同意票数：{@code floor(人数 × 比例) + 1}，即「严格超过这个比例」。 */
+     public int needed(int eligible) {
+         if (eligible <= 0) return 1;
+@@ -124,7 +130,7 @@
+     /** 一行中文描述，用于聊天广播。 */
+     public String headline() {
+         return kind == Kind.SKIP
+-                ? initiatorName + " 想要切换歌曲《" + subject + "》"
++                ? initiatorName + " 提议跳过当前歌曲《" + subject + "》"
+                 : initiatorName + " 想要踢出玩家 " + subject;
+     }
+ 
+@@ -155,4 +161,4 @@
+         m.add("vote", toJson(eligible));
+         return m;
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/AudioPlayer.java b/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/AudioPlayer.java
+--- a/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/AudioPlayer.java
++++ b/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/AudioPlayer.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package com.muoniumplayer.core.ncm.music;
+ 
+ import com.muoniumplayer.automix.inference.FoliaStemProfile;
+@@ -111,6 +112,11 @@
+     private volatile File sourceFile;
+     private ProgressiveMusic progressive;
+ 
++    ProgressiveMusic stemStream() { return progressive; }
++    volatile StemEngine.Job stemJob;
++    void registerStems(com.muoniumplayer.core.ncm.music.dto.Music song) {
++        stemJob = StemEngine.register(this,song);
++    }
+     boolean isProgressive() { return progressive != null; }
+     java.io.IOException progressiveFailure() { return progressive == null ? null : progressive.failure(); }
+     /** 供非音频状态界面使用的、人类可读的曲目元数据。 */
+@@ -218,6 +224,7 @@
+         this.measuredSamplePeak = 1.0f;
+         this.trackGainRamp = null;
+         this.sourceFile = file;
++        registerStems(null);
+         TrackLoudnessNormalization.trackChanged(this, file);
+         dispose(previous);
+         if (progressive != null) {
+@@ -1061,6 +1068,7 @@
+      */
+     @SneakyThrows
+     public synchronized void close() {
++        stemJob = null;
+         if (closed) return;
+         closed = true;
+         TrackLoudnessNormalization.unregister(this);
+diff --git a/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/CloudMusic.java b/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/CloudMusic.java
+--- a/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/CloudMusic.java
++++ b/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/CloudMusic.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package com.muoniumplayer.core.ncm.music;
+ 
+ import com.google.gson.JsonArray;
+@@ -3108,6 +3109,9 @@
+                     } else {
+                         activePlayer.play();
+                     }
++                    if (com.muoniumplayer.party.MpPlayback.isPartyMusic(song) && !MpPartyClient.playing()) {
++                        activePlayer.pause();
++                    }
+                     playing.set(true);
+                 }
+             } catch (ChannelMismatchException mismatch) {
+@@ -3656,6 +3660,7 @@
+                 try {
+                     deck.setVolume(CloudMusic.getVolume());
+                     applyPlaybackSpeedTo(deck);
++                    deck.registerStems(song);
+                     deck.setTrackName(trackDisplayName(song, null));
+                     return deck;
+                 } catch (RuntimeException | LinkageError setupFailure) {
+@@ -3677,6 +3682,7 @@
+             AudioPlayer next = new AudioPlayer(musicFile);
+             next.setVolume(CloudMusic.getVolume());
+             applyPlaybackSpeedTo(next);
++            next.registerStems(song);
+             next.setTrackName(trackDisplayName(song, musicFile));
+             return next;
+         }
+@@ -4160,6 +4166,7 @@
+                 }
+ 
+                 deck = new AudioPlayer(file);
++                deck.registerStems(song);
+                 deck.setTrackName(trackDisplayName(song, file));
+                 deck.setVolume(CloudMusic.getVolume());
+                 applyPlaybackSpeedTo(deck);
+@@ -5065,6 +5072,7 @@
+                                 if (!selectionCurrent(selection, natural)) return;
+                                 deck = new AudioPlayer(file);
+                             }
++                            if (deck.stemJob == null) deck.registerStems(song);
+                             deck.setTrackName(trackDisplayName(song, file));
+                             deck.setVolume(CloudMusic.getVolume());
+                             applyPlaybackSpeedTo(deck);
+@@ -5952,6 +5960,17 @@
+         }
+     }
+ 
++    // Only the stem queue worker calls this. Use the normal authorized download and decoder.
++    static File stemPrefetch(Music song) {
++        File cached = cachedAudioFileFor(song);
++        if (cached == null && worthAudioPrefetch(song)) {
++            Tuple<String,String> url = song.getPlayUrl();
++            if (url != null) prefetchRoomTrackAudio(url.getA(),url.getB(),song);
++            cached = cachedAudioFileFor(song);
++        }
++        return cached == null ? null : PlayThread.resolvePlayableAudioFile(cached,song);
++    }
++
+     /** 音频缓存目录当前占用（字节）。目录不存在时为 0。 */
+     public static long audioCacheUsedBytes() {
+         try {
+diff --git a/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/PcmWindowReader.java b/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/PcmWindowReader.java
+--- a/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/PcmWindowReader.java
++++ b/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/PcmWindowReader.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package com.muoniumplayer.core.ncm.music;
+ 
+ import java.io.File;
+@@ -134,6 +135,9 @@
+         return sampleRate;
+     }
+ 
++    long offset() { return dataOffset; }
++    String sampleType() { return format == WAVE_FORMAT_IEEE_FLOAT ? "f4" : "i" + bitsPerSample/8; }
++
+     int channels() {
+         return channels;
+     }
+diff --git a/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/ProgressiveMusic.java b/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/ProgressiveMusic.java
+--- a/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/ProgressiveMusic.java
++++ b/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/ProgressiveMusic.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package com.muoniumplayer.core.ncm.music;
+ 
+ import com.muoniumplayer.core.audio.ffmpeg.*;
+@@ -75,6 +76,7 @@
+         }
+     }
+ 
++    ProgressivePcmSample stemPcm() { return pcm; }
+     SoundFile soundFile() { return new SoundFile(pcm, estimatedFrames); }
+     IOException failure() { return failure; }
+     boolean pending() { return !pcm.ended(); }
+diff --git a/muonium-common/src/main/java/com/muoniumplayer/core/screens/ncm/NCMScreen.java b/muonium-common/src/main/java/com/muoniumplayer/core/screens/ncm/NCMScreen.java
+--- a/muonium-common/src/main/java/com/muoniumplayer/core/screens/ncm/NCMScreen.java
++++ b/muonium-common/src/main/java/com/muoniumplayer/core/screens/ncm/NCMScreen.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package com.muoniumplayer.core.screens.ncm;
+ 
+ import lombok.Getter;
+@@ -221,6 +222,12 @@
+     public ConfirmationOverlay confirmationOverlay = null;
+ 
+     /** 参考 SPlayer 的「播放速度」对话框。 */
++    public StemOverlay stemOverlay;
++    public void openStems() {
++        stemOverlay = new StemOverlay();
++        stemOverlay.onInit();
++    }
++
+     public PlaybackSpeedOverlay playbackSpeedOverlay = null;
+     /** 参考 SPlayer 的「输出信息」对话框。 */
+     public OutputInfoOverlay outputInfoOverlay = null;
+@@ -531,6 +538,10 @@
+         }
+         // 速度对话框可能在拖动途中（滑块只改本地值，松手才写）：宿主关闭算一种松手，
+         // 把拖到一半的值结算掉，而不是连同这一层一起丢掉。输出信息只读，直接摘除。
++        if (this.stemOverlay != null) {
++            this.stemOverlay.onHostClosed();
++            this.stemOverlay = null;
++        }
+         if (this.playbackSpeedOverlay != null) {
+             this.playbackSpeedOverlay.onHostClosed();
+             this.playbackSpeedOverlay = null;
+@@ -1434,6 +1445,17 @@
+         }
+ 
+         // 播放速度 / 输出信息：参考 SPlayer 的 SDialog 样式，与确认框同层、同样独占输入。
++        if (this.stemOverlay != null) {
++            StencilClipManager.beginClip(() -> roundedRect(basePanel.getX(), basePanel.getY(),
++                    basePanel.getWidth(), basePanel.getHeight(), cornerRadius, -1));
++            this.stemOverlay.setBounds(basePanel.getX(), basePanel.getY(), basePanel.getWidth(), basePanel.getHeight());
++            this.stemOverlay.setAlpha(alpha);
++            this.stemOverlay.renderWidget(mouseX, mouseY, 0);
++            if (this.stemOverlay.shouldClose()) {
++                this.stemOverlay = null;
++            }
++            StencilClipManager.endClip();
++        }
+         if (this.playbackSpeedOverlay != null) {
+             StencilClipManager.beginClip(() -> roundedRect(basePanel.getX(), basePanel.getY(),
+                     basePanel.getWidth(), basePanel.getHeight(), cornerRadius, -1));
+@@ -2047,6 +2069,10 @@
+      * 而点击只分发给排在前面的那一层。换开之前先结算旧的那张——它可能正拖到一半。</p>
+      */
+     public void openOutputInfo() {
++        if (this.stemOverlay != null) {
++            this.stemOverlay.onHostClosed();
++            this.stemOverlay = null;
++        }
+         if (this.playbackSpeedOverlay != null) {
+             this.playbackSpeedOverlay.onHostClosed();
+             this.playbackSpeedOverlay = null;
+@@ -2372,6 +2398,7 @@
+                 && this.downloadManagerOverlay == null
+                 && this.modelInstallNoticeOverlay == null
+                 && this.confirmationOverlay == null
++                && this.stemOverlay == null
+                 && this.playbackSpeedOverlay == null
+                 && this.outputInfoOverlay == null
+                 && this.themePaletteOverlay == null
+@@ -2468,6 +2495,10 @@
+             return;
+         }
+ 
++        if (this.stemOverlay != null) {
++            if (keyCode == Keyboard.KEY_ESCAPE) this.stemOverlay.requestClose();
++            return;
++        }
+         if (this.playbackSpeedOverlay != null) {
+             if (keyCode == Keyboard.KEY_ESCAPE) this.playbackSpeedOverlay.requestClose();
+             return;
+@@ -2691,6 +2722,7 @@
+                 || this.downloadManagerOverlay != null
+                 || this.modelInstallNoticeOverlay != null
+                 || this.confirmationOverlay != null
++                || this.stemOverlay != null
+                 || this.playbackSpeedOverlay != null
+                 || this.outputInfoOverlay != null
+                 || this.themePaletteOverlay != null
+@@ -2834,6 +2866,10 @@
+             return;
+         }
+ 
++        if (this.stemOverlay != null) {
++            this.stemOverlay.onMouseClickReceived(mouseX, mouseY, mouseButton);
++            return;
++        }
+         if (this.playbackSpeedOverlay != null) {
+             this.playbackSpeedOverlay.onMouseClickReceived(mouseX, mouseY, mouseButton);
+             return;
+diff --git a/muonium-common/src/main/java/com/muoniumplayer/core/screens/ncm/panels/ControlsBar.java b/muonium-common/src/main/java/com/muoniumplayer/core/screens/ncm/panels/ControlsBar.java
+--- a/muonium-common/src/main/java/com/muoniumplayer/core/screens/ncm/panels/ControlsBar.java
++++ b/muonium-common/src/main/java/com/muoniumplayer/core/screens/ncm/panels/ControlsBar.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package com.muoniumplayer.core.screens.ncm.panels;
+ 
+ import com.muoniumplayer.compat.lwjgl2.Mouse;
+@@ -734,6 +735,15 @@
+         TimeChip timeChip = new TimeChip();
+         this.addChild(timeChip);
+ 
++        SPlayerButton stems = SPlayerButton.icon(SPlayerIcons.MIC_VOCAL, SPlayerButton.Variant.GHOST)
++                .primaryTint(true).iconSize(SPlayerStyle.px(18));
++        stems.setTooltip(() -> com.muoniumplayer.core.screens.ncm.StemOverlay.label("title"));
++        stems.setOnClickCallback((x,y,button) -> {
++            if (button != 0) return false;
++            NCMScreen.getInstance().openStems();
++            return true;
++        });
++        this.addChild(stems);
+         SpeedChip speedChip = new SpeedChip();
+         this.addChild(speedChip);
+ 
+@@ -868,7 +878,7 @@
+             // 右段从右往左：「⋮」、待播、歌词、音量、音效、音质、时间。
+             // 「⋮」是工具条最右一颗（SPlayer 的 Toolbar 也是它收尾）。
+             double right = width - SPlayerStyle.px(12);
+-            SPlayerButton[] tools = {trackMore, queueToggle, lyrics, volume, viperToggle};
++            SPlayerButton[] tools = {trackMore, queueToggle, lyrics, volume, viperToggle, stems};
+             for (SPlayerButton tool : tools) {
+                 right -= TOOL_SIZE;
+                 tool.setBounds(right, centerY - TOOL_SIZE * .5, TOOL_SIZE, TOOL_SIZE);
+@@ -898,7 +908,9 @@
+             boolean qualityFits = right > this.transportRight + SPlayerStyle.px(8);
+             qualitySelector.setHidden(!qualityFits && !qualityMenuOpen);
+             viperToggle.setHidden(viperToggle.getRelativeX() < this.transportRight + SPlayerStyle.px(4));
+-            if (!qualityFits) this.toolbarLeft = viperToggle.isHidden() ? volume.getRelativeX() : viperToggle.getRelativeX();
++            stems.setHidden(stems.getRelativeX() < this.transportRight + SPlayerStyle.px(4));
++            if (!qualityFits && !stems.isHidden()) this.toolbarLeft = stems.getRelativeX();
++            else if (!qualityFits) this.toolbarLeft = viperToggle.isHidden() ? volume.getRelativeX() : viperToggle.getRelativeX();
+ 
+             // 把待播按钮的右边缘交给弹层，弹层据此右对齐 —— 点开之后视线不用再横穿半屏去找它。
+             QueueSurface queuePanel = NCMScreen.getInstance().queueSurface();
+diff --git a/muonium-common/src/main/java/com/muoniumplayer/core/screens/ncm/panels/TrackMenu.java b/muonium-common/src/main/java/com/muoniumplayer/core/screens/ncm/panels/TrackMenu.java
+--- a/muonium-common/src/main/java/com/muoniumplayer/core/screens/ncm/panels/TrackMenu.java
++++ b/muonium-common/src/main/java/com/muoniumplayer/core/screens/ncm/panels/TrackMenu.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package com.muoniumplayer.core.screens.ncm.panels;
+ 
+ import com.muoniumplayer.core.ncm.music.CloudMusic;
+@@ -88,6 +89,9 @@
+             }
+         }
+         if (!playActions) {
++            items.add(DropdownMenu.Item.separated(SPlayerIcons.MIC_VOCAL,
++                    com.muoniumplayer.core.screens.ncm.StemOverlay.label("title"),
++                    () -> NCMScreen.getInstance().openStems()));
+             // 播放栏专属：输出信息与播放速度。参考 SPlayer 的 Toolbar「更多」菜单顺序。
+             items.add(DropdownMenu.Item.separated(SPlayerIcons.AUDIO_LINES, "输出信息",
+                     () -> NCMScreen.getInstance().openOutputInfo()));
+diff --git a/muonium-common/src/main/java/repackage/com/jsyn/data/ProgressivePcmSample.java b/muonium-common/src/main/java/repackage/com/jsyn/data/ProgressivePcmSample.java
+--- a/muonium-common/src/main/java/repackage/com/jsyn/data/ProgressivePcmSample.java
++++ b/muonium-common/src/main/java/repackage/com/jsyn/data/ProgressivePcmSample.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package repackage.com.jsyn.data;
+ 
+ import java.io.IOException;
+@@ -77,6 +78,7 @@
+         setFrameRate(RATE);
+     }
+ 
++    public Path spoolPath() { return path; }
+     public int availableFrames() { return published; }
+     public boolean ended() { return ended; }
+     public void finish() { ended = true; }
+diff --git a/muonium-common/src/main/java/repackage/processing/sound/SoundFile.java b/muonium-common/src/main/java/repackage/processing/sound/SoundFile.java
+--- a/muonium-common/src/main/java/repackage/processing/sound/SoundFile.java
++++ b/muonium-common/src/main/java/repackage/processing/sound/SoundFile.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package repackage.processing.sound;
+ 
+ import lombok.Getter;
+@@ -26,6 +27,7 @@
+ 	 * 没有预留的层就只能重新解码整首曲子。</p>
+ 	 */
+ 	private final VocalMaterialSample vocalMaterial;
++    public com.muoniumplayer.core.ncm.music.StemMixer stemMixer() { return vocalMaterial.stems; }
+     private final repackage.com.jsyn.data.ProgressivePcmSample progressive;
+     private final int estimatedFrames;
+ 
+diff --git a/muonium-common/src/main/java/repackage/processing/sound/VocalMaterialSample.java b/muonium-common/src/main/java/repackage/processing/sound/VocalMaterialSample.java
+--- a/muonium-common/src/main/java/repackage/processing/sound/VocalMaterialSample.java
++++ b/muonium-common/src/main/java/repackage/processing/sound/VocalMaterialSample.java
+@@ -1,3 +1,4 @@
++// Modified by ex55kk on 2026-12-16 for the unofficial Minecraft 26.2 AI Stem edition.
+ package repackage.processing.sound;
+ 
+ import repackage.com.jsyn.data.FloatSample;
+@@ -39,6 +40,7 @@
+     private static final double IDLE_EPSILON = 1e-4;
+ 
+     private final FloatSample inner;
++    public final com.muoniumplayer.core.ncm.music.StemMixer stems;
+ 
+     /** 一次装载的全部素材状态；不可变，靠整块替换发布。 */
+     private static final class Material {
+@@ -58,6 +60,7 @@
+ 
+     public VocalMaterialSample(FloatSample inner) {
+         this.inner = inner;
++        stems = new com.muoniumplayer.core.ncm.music.StemMixer(inner.getFrameRate(),inner.getChannelsPerFrame());
+         // 与 WsolaStretchSample 同一套字段写法：setNumFrames() 会被 allocate() 留下的
+         // maxFrames 夹成 0，而 AudioSample 又遮住了 numFrames 字段，只有直接写字段能被读到。
+         this.maxFrames = inner.getNumFrames();
+@@ -121,12 +124,16 @@
+         double raw = inner.readDouble(index);
+         Material held = this.material;
+         double voice = this.level;
+-        if (held == null || voice >= 1.0 - IDLE_EPSILON) return raw;
++        if (stems.bypass()) {
++            if (held == null || voice >= 1.0 - IDLE_EPSILON) return raw;
++        } else if (held == null || voice >= 1.0 - IDLE_EPSILON) {
++            return stems.mix(index,raw,1);
++        }
+         int channels = getChannelsPerFrame();
+         int frame = channels > 1 ? index / channels : index;
+         long position = (long) frame - held.firstFrame;
+-        if (position < 0L || position >= held.samples.length) return raw;
+-        return raw + held.samples[(int) position] * held.ratio * (voice - 1.0);
++        if (position < 0L || position >= held.samples.length) return stems.mix(index,raw,1);
++        return stems.mix(index,raw + held.samples[(int) position] * held.ratio * (voice - 1.0),voice);
+     }
+ 
+     @Override
