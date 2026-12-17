@@ -1,0 +1,29 @@
+MuoniumPlayer AI Stem | 26.2 Fabric | unofficial modification by ex55kk
+Upstream: https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c
+Changes: https://github.com/ex55kk/MuoniumPlayer-AI-Stem/tree/be73bb0695d256d0deeabc22e7c72a84614e45f3
+Apache-2.0 covers the AI Stem contributions. Third-party terms remain in effect.
+This local review build is not cleared for binary redistribution.
+
+Folia Sonnet: Copyright 2026 chthollyphile and Folia contributors.
+Original revision ccfe8214050af8df969ed4c7fade522127ee5160, https://github.com/chthollyphile/folia-major
+The upstream MuoniumPlayer adaptation includes the Sonnet classes in core/lyrics3d.
+See META-INF/licenses/folia-sonnet/NOTICE.txt and AGPL-3.0.txt. The Stem changes do not alter these classes.
+No Minecraft linking exception is asserted.
+
+This software uses FFmpeg 8.1.2 (https://ffmpeg.org/).
+Windows x86-64: LGPL-2.1-or-later, Schannel and zlib. MuoniumPlayer uses renamed DLLs
+and adjusted imports. See native/ffmpeg/windows_rename.py and the Windows prebuilt README.
+Android arm64: LGPL-3.0-or-later, OpenSSL and zlib. See the native recipe and patches.
+Each version uses avcodec, avformat, avutil, swresample and swscale as shared libraries.
+The FFmpeg, LGPL, GPL, OpenSSL, zlib, certifi and JavaCPP notices are in
+META-INF/muonium/ffmpeg/muonium-ffmpeg-audio.jar under META-INF/muonium/ffmpeg/licenses/.
+No restriction on modification for personal use or reverse engineering for debugging
+such modifications is imposed by this fork. See the respective licenses.
+Source archive: https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz
+Upstream build files: https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c/native/ffmpeg
+These references do not certify that the prebuilt native libraries are reproducible.
+
+Rhino 1.7.15: MPL 2.0, see MPL-2.0.txt. Original sources:
+https://repo.maven.apache.org/maven2/org/mozilla/rhino/1.7.15/rhino-1.7.15-sources.jar
+The upstream 26.2/fabric/build.gradle relocateRhino task relocates the JavaScript and
+classfile namespaces at build time. No Rhino source changes by this fork.

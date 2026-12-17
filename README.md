@@ -13,6 +13,8 @@ Minecraft Java 26.2 · Fabric · Java 25
 
 ## 发布范围
 
+[查看客户端二进制再分发核查记录](REDISTRIBUTION.md)，包括各平台实际许可、构建差异和待核实事项。
+
 仓库只分发修改补丁与新增源码。模型、歌曲、CUDA 运行库、游戏本体和整合客户端 JAR 均未包含。上游完整构建另含 [Folia Sonnet 改编代码](https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c/muonium-common/src/main/resources/META-INF/licenses/folia-sonnet)（AGPL-3.0）、Rhino（MPL-2.0）及 [FFmpeg 原生依赖](https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c/native/ffmpeg/licenses)。整合产物再分发前需另行核对整体许可、依赖及对应源码供应条件。
 
 ## 许可与署名
