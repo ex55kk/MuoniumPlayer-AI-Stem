@@ -1,6 +1,19 @@
-# 26.2 Stem · 2026-12-16
+# Fabric 26.2 分轨补丁清单
 
-由 ex55kk 维护的非官方分支。基于 [MuoniumPlayer Team 的 MuoniumPlayer-multiversion](https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c)。保留原有署名与第三方许可证。新增分轨代码采用 Apache-2.0。
+[← MuoniumPlayer](README.md)　/　[构建脚本](build.py)　/　[补丁](changes.patch)　/　[发布核查](REDISTRIBUTION.md)
+
+**2026-12-16**　由 ex55kk 维护的非官方分支。基于 [MuoniumPlayer Team 的 MuoniumPlayer-multiversion](https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c)。保留原有署名与第三方许可证。新增分轨代码采用 Apache-2.0。
+
+| 想追踪的改动 | 从这里读起 |
+| --- | --- |
+| 歌曲如何分块 | [分离脚本](overlay/muonium-common/src/main/resources/muonium/automix/full_stems.py) |
+| 四轨如何混回播放器 | [StemMixer](overlay/muonium-common/src/main/java/com/muoniumplayer/core/ncm/music/StemMixer.java) |
+| 房间如何同步 | [StemSync](overlay/mpparty-common/src/main/java/com/muoniumplayer/party/StemSync.java) |
+
+以下路径以应用补丁后的源码树为准。新增文件位于本仓库的 [overlay](overlay/) 下。
+
+<details>
+<summary><strong>展开上游文件清单</strong></summary>
 
 ## 修改过的上游文件
 
@@ -30,6 +43,8 @@
 - `muonium-common/src/main/java/repackage/com/jsyn/data/ProgressivePcmSample.java`
 - `muonium-common/src/main/java/repackage/processing/sound/SoundFile.java`
 - `muonium-common/src/main/java/repackage/processing/sound/VocalMaterialSample.java`
+
+</details>
 
 ## 新增代码及资源
 

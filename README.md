@@ -1,21 +1,49 @@
-# MuoniumPlayer AI Stem
+<h1 align="center"><img src="docs/header.svg" alt="MuoniumPlayer AI Stem · Fabric 四轨混音" width="100%"></h1>
 
-Minecraft Java 26.2 · Fabric · Java 25
+**[构建客户端](#构建客户端)**　·　[模型与显卡](AI模型与GPU.md)　·　[调音教程](使用教程.md)　·　[一起听](https://github.com/ex55kk/mpsync-AI-Stem)　·　[修改记录](CHANGES.md)
 
-[MuoniumPlayer](https://github.com/zihe114514/MuoniumPlayer-multiversion) 的非官方源码补丁。通过 HTDemucs 对整首歌曲进行分块分离，实时调整人声与伴奏，或独立控制鼓、贝斯和其他乐器。支持原声旁路、KTV 预设、队列预处理和[多人房间同步](https://github.com/ex55kk/mpsync-AI-Stem)。
+练歌的时候，最难跟上的往往是第一句。先把原唱留到 **25%**，跟着找准进拍的位置，唱熟了再切到 **KTV**。伴奏还在，歌也不用从头放。
 
-## 从源码构建
+这是 [MuoniumPlayer](https://github.com/zihe114514/MuoniumPlayer-multiversion) 的非官方 Fabric 26.2 补丁。HTDemucs 在本机把整首歌分块处理，分出人声、鼓、贝斯和其他乐器。已处理的片段可以来回听，拖动滑块就能调音量。
 
-1. 准备 Git、Python 3.10+ 和 JDK 25，设置 JAVA_HOME。下载本仓库并解压到短路径。
-2. 在仓库根目录运行 `python build.py`。脚本在新建的 work 目录获取指定的上游提交，应用 changes.patch、复制 overlay 中的新增源码，然后只构建和测试 Fabric 26.2。首次构建需要联网。重新构建前请自行移走原 work 目录。
-3. 从 work/26.2/fabric/build/libs 取主 JAR。在 Fabric 26.2 实例安装 Fabric API，移出原版 MuoniumPlayer 后将新模组放入 mods。本地验证组合为 Loader 0.19.3 和 Fabric API 0.158.0+26.2。
-4. 右 Shift 打开播放器，点击麦克风，进入「模型与缓存」。按[模型与显卡指南](AI模型与GPU.md)配置，再按[使用教程](使用教程.md)试听。Windows GPU 安装器需要用户版 Python 3.13 x64。分轨缓存可还原音频，请勿公开。
+| 想听什么 | 试试这样调 |
+| --- | --- |
+| 留一点原唱带着唱 | 选「弱人声模式」，人声 25%，伴奏 100% |
+| 专门听鼓点 | 切到高级模式，保留鼓，把另外三轨拉到 0% |
+| 和朋友一起唱 | 让房主切到 KTV，成员在「房间同步」里选择跟随。Paper 服用 [mpsync](https://github.com/ex55kk/mpsync-AI-Stem) |
+| 对照原曲 | 四轨都调回 100%，播放器直接使用原始采样 |
+
+## 构建客户端
+
+> [!NOTE]
+> 这里提供源码补丁和新增代码，没有现成的整合 JAR。只玩单人时，无需安装服务端插件。
+
+准备 Git、Python 3.10+ 和 JDK 25，设置好 `JAVA_HOME`。把仓库解压到较短的路径，在根目录运行
+
+```shell
+python build.py
+```
+
+[构建脚本](build.py) 会新建 `work/`，拉取[固定版本](CHANGES.md)的上游源码，应用 `changes.patch`，再复制 `overlay/` 文件并构建、测试 Fabric 26.2。首次运行需要联网。重跑前先移走旧的 `work/`。
+
+1. 到 `work/26.2/fabric/build/libs/` 取主 JAR。
+2. 在 Fabric 26.2 实例装好 Fabric API，把旧版 MuoniumPlayer 移出 `mods/`，再放入新 JAR。本地验证用的是 Loader 0.19.3 和 Fabric API 0.158.0+26.2。
+3. 进游戏按 <kbd>右 Shift</kbd>，点底栏的麦克风，打开「模型与缓存 → 下载模型及运行组件」。先用 CPU 试听也可以。Windows 游戏内 GPU 安装器另需用户版 Python 3.13 x64。
+
+## 第一首歌
+
+挑一首能完整播放的歌，选「弱人声模式」。如果开头还是原唱，先看进度有没有追上播放位置。模型还没算到的部分会先播原声，分轨跟上后才淡入。KTV 模式偶尔也会留下和声或混响。
+
+[查看全部预设](使用教程.md#单人调音)　·　[确认是否用上显卡](AI模型与GPU.md#运行与排障)　·　[和朋友同步](使用教程.md#房间同步)
+
+> [!WARNING]
+> 分轨缓存可以还原音频。分享整合包前，请排除 `config/muonium/stem-cache-v1/`，并单独检查播放器缓存和账户数据。
 
 ## 发布范围
 
 [查看客户端二进制再分发核查记录](REDISTRIBUTION.md)，包括各平台实际许可、构建差异和待核实事项。
 
-仓库只分发修改补丁与新增源码。模型、歌曲、CUDA 运行库、游戏本体和整合客户端 JAR 均未包含。上游完整构建另含 [Folia Sonnet 改编代码](https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c/muonium-common/src/main/resources/META-INF/licenses/folia-sonnet)（AGPL-3.0）、Rhino（MPL-2.0）及 [FFmpeg 原生依赖](https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c/native/ffmpeg/licenses)。整合产物再分发前需另行核对整体许可、依赖及对应源码供应条件。
+模型、歌曲、CUDA 运行库、游戏本体和整合客户端 JAR 均未包含。上游完整构建另含 [Folia Sonnet 改编代码](https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c/muonium-common/src/main/resources/META-INF/licenses/folia-sonnet)（AGPL-3.0）、Rhino（MPL-2.0）及 [FFmpeg 原生依赖](https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c/native/ffmpeg/licenses)。整合产物再分发前需另行核对整体许可、依赖及对应源码供应条件。
 
 ## 许可与署名
 
