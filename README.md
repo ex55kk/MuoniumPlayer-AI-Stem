@@ -4,7 +4,7 @@
 
 练歌的时候，最难跟上的往往是第一句。先把原唱留到 **25%**，跟着找准进拍的位置，唱熟了再切到 **KTV**。伴奏还在，歌也不用从头放。
 
-这是 [MuoniumPlayer](https://github.com/zihe114514/MuoniumPlayer-multiversion) 的非官方 Fabric 26.2 补丁。HTDemucs 在本机把整首歌分块处理，分出人声、鼓、贝斯和其他乐器。已处理的片段可以来回听，拖动滑块就能调音量。
+这是 [MuoniumPlayer](https://github.com/zihe114514/MuoniumPlayer-multiversion) 的非官方 Fabric 26.2 修改版。HTDemucs 在本机把整首歌分块处理，分出人声、鼓、贝斯和其他乐器。已处理的片段可以来回听，拖动滑块就能调音量。
 
 | 想听什么 | 试试这样调 |
 | --- | --- |
@@ -15,8 +15,12 @@
 
 ## 构建客户端
 
+`client/` 展示已合并改动的文本源码。原生库、字体、音效等 120 个二进制文件单列在 [文件清单](BINARY-FILES.md)。如需构建，请下载 [完整源码 ZIP](https://github.com/ex55kk/MuoniumPlayer-AI-Stem/releases/download/v26.2-stem.2/MuoniumPlayer-26.2-Fabric-Stem-source.zip)，按其中的 `BUILD-STEM.md` 操作，或按下方步骤从上游重建。
+
 > [!NOTE]
-> 这里提供源码补丁和新增代码，没有现成的整合 JAR。只玩单人时，无需安装服务端插件。
+> [下载客户端 JAR](https://github.com/ex55kk/MuoniumPlayer-AI-Stem/releases/download/v26.2-stem.2/MuoniumPlayer-26.2-Fabric-Stem.jar) · [浏览源码](client/) · [源码包、第三方源码与 SHA-256](https://github.com/ex55kk/MuoniumPlayer-AI-Stem/releases/tag/v26.2-stem.2)
+>
+> 只玩单人时，无需安装服务端插件。
 
 准备 Git、Python 3.10+ 和 JDK 25，设置好 `JAVA_HOME`。把仓库解压到较短的路径，在根目录运行
 
@@ -43,7 +47,7 @@ python build.py
 
 [查看客户端二进制再分发核查记录](REDISTRIBUTION.md)，包括各平台实际许可、构建差异和待核实事项。
 
-模型、歌曲、CUDA 运行库、游戏本体和整合客户端 JAR 均未包含。上游完整构建另含 [Folia Sonnet 改编代码](https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c/muonium-common/src/main/resources/META-INF/licenses/folia-sonnet)（AGPL-3.0）、Rhino（MPL-2.0）及 [FFmpeg 原生依赖](https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c/native/ffmpeg/licenses)。整合产物再分发前需另行核对整体许可、依赖及对应源码供应条件。
+客户端 JAR 已随 v26.2-stem.2 发布。模型、歌曲、CUDA 运行库和游戏本体均未包含。上游完整构建另含 [Folia Sonnet 改编代码](https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c/muonium-common/src/main/resources/META-INF/licenses/folia-sonnet)（AGPL-3.0）、Rhino（MPL-2.0）及 [FFmpeg 原生依赖](https://github.com/zihe114514/MuoniumPlayer-multiversion/tree/9068ce7c052a09e5563a2272ff79704e9d5d5c6c/native/ffmpeg/licenses)。上游自带的 `widevine_device.wvd` 也包含在构建和源码包内。其再分发授权、整体许可及原生依赖对应源码仍有待核实。
 
 ## 许可与署名
 
